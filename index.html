@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Skyward: open-world flight</title>
+  <meta name="description" content="Fly a little propeller plane over an endless procedural world, rendered like it's 2002.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232e5e7a'/%3E%3Cpath d='M4 17h24M16 9l3 8-3 6-3-6zM11 24h10' stroke='%23F2F0E6' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <canvas id="view" aria-label="Flight view"></canvas>
+  <canvas id="overlay" aria-hidden="true"></canvas>
+
+  <div id="hud">
+    <div class="hud-score">
+      <span class="score" id="score">0</span>
+      <span class="sub" id="rings">0 rings</span>
+      <span class="combo" id="combo"></span>
+    </div>
+    <div class="hud-time">
+      <span id="clock"></span>
+      <span class="sub" id="cam-name"></span>
+    </div>
+    <canvas id="minimap" width="144" height="144" aria-label="Map around the plane"></canvas>
+
+    <div class="hud-left">
+      <div class="readout"><span class="big" id="spd">0</span><span class="unit">km/h</span></div>
+      <div class="readout"><span class="big" id="alt">0</span><span class="unit">m altitude</span></div>
+      <div class="sub" id="agl"></div>
+      <div class="sub" id="vs"></div>
+    </div>
+
+    <div class="hud-right">
+      <div class="bar-label"><span>Throttle</span><span id="thr">0%</span></div>
+      <div class="bar"><span id="thr-fill"></span></div>
+      <div class="bar-label"><span>Boost</span></div>
+      <div class="bar boost"><span id="boost-fill"></span></div>
+      <ul class="lamps">
+        <li id="lamp-gear"></li>
+        <li id="lamp-flaps"></li>
+        <li id="lamp-brake"></li>
+        <li id="lamp-ap"></li>
+      </ul>
+    </div>
+
+    <p class="warn" id="warn" role="alert" hidden></p>
+  </div>
+  <p class="message" id="message" role="status" aria-live="polite"></p>
+
+  <div id="touch" hidden>
+    <div class="stick" data-stick><span class="knob" data-knob></span></div>
+    <div class="touch-right">
+      <div class="throttle" data-throttle aria-label="Throttle"><span data-throttle-fill></span></div>
+      <div class="touch-buttons">
+        <button type="button" data-hold="boost">Boost</button>
+        <button type="button" data-hold="brake">Brake</button>
+        <button type="button" data-hold="yawL">Rudder L</button>
+        <button type="button" data-hold="yawR">Rudder R</button>
+        <button type="button" data-action="gear">Gear</button>
+        <button type="button" data-action="flaps">Flaps</button>
+        <button type="button" data-action="camera">View</button>
+        <button type="button" data-action="pause">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen" id="loading">
+    <div class="panel">
+      <h1>Skyward</h1>
+      <p>Building the world…</p>
+      <div class="progress"><span id="loading-bar"></span></div>
+    </div>
+  </div>
+
+  <div class="screen" id="menu" hidden>
+    <div class="panel">
+      <h1 id="menu-title">Skyward</h1>
+      <p class="lead">An endless, made-up coastline and a little propeller plane. Take off, fly through the
+        amber rings, land back on the runway for a bonus.</p>
+      <div class="menu-actions">
+        <button type="button" class="primary" id="start">Fly</button>
+        <button type="button" id="open-help">Controls</button>
+        <button type="button" id="respawn">Restart at the airfield</button>
+      </div>
+      <p class="quick">Fly with W, A, S, D and the Q and E rudder. Shift and Ctrl set the throttle. Click the view
+        to fly with the mouse, or plug in a gamepad.</p>
+      <fieldset class="options">
+        <legend>Options</legend>
+        <label><input type="checkbox" id="opt-retro"> Retro filter (low resolution, dithering, wobble)</label>
+        <label class="inline">Render height
+          <select id="opt-res">
+            <option value="0">180 px</option>
+            <option value="1">240 px</option>
+            <option value="2">270 px</option>
+            <option value="3">360 px</option>
+            <option value="4">480 px</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="opt-invert"> Invert pitch</label>
+        <label><input type="checkbox" id="opt-sound"> Sound</label>
+        <label><input type="checkbox" id="opt-hud"> Show HUD</label>
+        <label><input type="checkbox" id="opt-map"> Show map</label>
+      </fieldset>
+    </div>
+  </div>
+
+  <div class="screen" id="help" hidden>
+    <div class="panel wide">
+      <h2>Controls</h2>
+      <div class="help-grid">
+        <section>
+          <h3>Keyboard</h3>
+          <table>
+            <tr><td>W / S or ↑ / ↓</td><td>Pitch down / up</td></tr>
+            <tr><td>A / D or ← / →</td><td>Roll left / right</td></tr>
+            <tr><td>Q / E</td><td>Rudder (also steers on the ground)</td></tr>
+            <tr><td>Shift / Ctrl</td><td>Throttle up / down</td></tr>
+            <tr><td>1 … 9, 0</td><td>Throttle 0% … 89%, 100%</td></tr>
+            <tr><td>Space (hold)</td><td>Boost</td></tr>
+            <tr><td>B (hold)</td><td>Brakes and air brake</td></tr>
+            <tr><td>G</td><td>Landing gear</td></tr>
+            <tr><td>F</td><td>Flaps: up, takeoff, landing</td></tr>
+            <tr><td>T</td><td>Autopilot: wings level, hold altitude</td></tr>
+            <tr><td>C / V</td><td>Next / previous camera</td></tr>
+            <tr><td>L</td><td>Look behind</td></tr>
+            <tr><td>R</td><td>Restart at the airfield</td></tr>
+            <tr><td>N</td><td>Skip ahead three hours</td></tr>
+            <tr><td>M / Z</td><td>Map / HUD on or off</td></tr>
+            <tr><td>I</td><td>Retro filter on or off</td></tr>
+            <tr><td>− / =</td><td>Lower / raise render resolution</td></tr>
+            <tr><td>X</td><td>Invert pitch</td></tr>
+            <tr><td>U</td><td>Sound on or off</td></tr>
+            <tr><td>P or Esc</td><td>Pause</td></tr>
+            <tr><td>H or F1</td><td>This screen</td></tr>
+          </table>
+        </section>
+        <section>
+          <h3>Mouse</h3>
+          <table>
+            <tr><td>Click the view</td><td>Fly with the mouse (Esc to release)</td></tr>
+            <tr><td>Move</td><td>Pitch and roll; the stick re-centres by itself</td></tr>
+            <tr><td>Wheel</td><td>Throttle</td></tr>
+            <tr><td>Right-drag</td><td>Look around</td></tr>
+          </table>
+          <h3>Gamepad</h3>
+          <table>
+            <tr><td>Left stick</td><td>Pitch and roll</td></tr>
+            <tr><td>LB / RB</td><td>Rudder</td></tr>
+            <tr><td>RT / LT</td><td>Throttle up / down</td></tr>
+            <tr><td>Right stick</td><td>Look around</td></tr>
+            <tr><td>A / B</td><td>Boost / brakes</td></tr>
+            <tr><td>X / Y</td><td>Gear / camera</td></tr>
+            <tr><td>D-pad</td><td>Flaps up and down, autopilot, HUD</td></tr>
+            <tr><td>Start / Back</td><td>Pause / controls</td></tr>
+          </table>
+          <h3>Touch</h3>
+          <p>Left stick to fly, slider for throttle, buttons for the rest.</p>
+          <h3>Flying tips</h3>
+          <p>Full throttle, flaps at takeoff, and pull back gently at about 130 km/h. Raise the gear once
+            you're climbing. To land, slow below 200 km/h, gear and flaps down, and touch down with a
+            sink rate under 4 m/s.</p>
+        </section>
+      </div>
+      <button type="button" class="primary" id="close-help">Back</button>
+    </div>
+  </div>
+
+  <div class="screen" id="fatal" hidden>
+    <div class="panel"><h2>Can't start the 3D view</h2><p id="fatal-msg"></p>
+      <p>Skyward needs WebGL. Try another browser, or turn on hardware acceleration.</p></div>
+  </div>
+
+  <script src="src/math.js"></script>
+  <script src="src/noise.js"></script>
+  <script src="src/renderer.js"></script>
+  <script src="src/world.js"></script>
+  <script src="src/plane.js"></script>
+  <script src="src/input.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>

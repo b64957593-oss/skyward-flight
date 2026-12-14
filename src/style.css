@@ -1,0 +1,163 @@
+/* Skyward. The world is the loud part; the HUD is quiet, warm white with one amber accent. */
+:root {
+  --ink: #f2f0e6;
+  --ink-2: rgba(242, 240, 230, 0.72);
+  --shade: rgba(10, 14, 20, 0.55);
+  --amber: #ffb547;
+  --red: #ff5a4e;
+  --panel: rgba(18, 24, 32, 0.94);
+  --line: rgba(242, 240, 230, 0.16);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0e1217; color: var(--ink); font: 15px/1.45 var(--font); }
+body { touch-action: none; user-select: none; -webkit-user-select: none; }
+
+#view, #overlay { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#view { image-rendering: pixelated; cursor: crosshair; }
+#overlay { pointer-events: none; }
+
+/* ------------------------------------------------------------------ HUD */
+
+#hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 2px var(--shade); font-variant-numeric: tabular-nums; }
+.sub { color: var(--ink-2); font-size: 13px; }
+.hud-score, .hud-left, .hud-right, .hud-time {
+  background: rgba(10, 14, 20, 0.42); border-radius: 12px; padding: 8px 12px;
+  backdrop-filter: blur(2px);
+}
+.hud-time { padding: 3px 10px; }
+
+.hud-score { position: absolute; top: 16px; left: 20px; display: flex; flex-direction: column; }
+.hud-score .score { font-size: 28px; font-weight: 700; line-height: 1.1; }
+.hud-score .combo { color: var(--amber); font-weight: 700; font-size: 14px; }
+
+.hud-time { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; font-size: 13px; }
+
+#minimap {
+  position: absolute; top: 16px; right: 20px; width: 144px; height: 144px;
+  border-radius: 12px; box-shadow: 0 0 0 2px rgba(242, 240, 230, 0.35), 0 6px 18px rgba(0, 0, 0, 0.35);
+  image-rendering: pixelated;
+}
+
+.hud-left { position: absolute; left: 20px; bottom: 20px; }
+.readout { display: flex; align-items: baseline; gap: 6px; }
+.readout .big { font-size: 34px; font-weight: 700; line-height: 1.1; min-width: 3ch; text-align: right; }
+.readout .unit { color: var(--ink-2); font-size: 14px; }
+.hud-left .sub { margin-left: 2px; }
+
+.hud-right { position: absolute; right: 20px; bottom: 20px; width: 260px; }
+.lamps li { white-space: nowrap; }
+.bar-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-2); margin-top: 6px; }
+.bar { height: 8px; border-radius: 99px; background: rgba(242, 240, 230, 0.18); overflow: hidden; margin-top: 3px; }
+.bar span { display: block; height: 100%; width: 0; background: var(--ink); border-radius: 99px; }
+.bar.boost span { background: rgba(255, 181, 71, 0.7); }
+.bar.boost span.active { background: var(--amber); }
+.lamps { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 13px; color: var(--ink-2); }
+.lamps li::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: rgba(242, 240, 230, 0.25); vertical-align: 1px; }
+.lamps li.on { color: var(--ink); }
+.lamps li.on::before { background: var(--amber); }
+
+.warn {
+  position: absolute; top: 34%; left: 50%; transform: translateX(-50%); margin: 0;
+  padding: 6px 16px; border-radius: 8px; background: var(--red); color: #fff; text-shadow: none;
+  font-weight: 800; font-size: 22px; animation: blink 0.5s steps(2) infinite;
+}
+@keyframes blink { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .warn { animation: none; } }
+
+.message {
+  position: fixed; left: 50%; bottom: 96px; transform: translate(-50%, 8px); margin: 0; max-width: min(90vw, 560px);
+  padding: 8px 14px; border-radius: 10px; background: var(--panel); text-align: center;
+  opacity: 0; transition: opacity 200ms, transform 200ms; pointer-events: none;
+}
+.message.show { opacity: 1; transform: translate(-50%, 0); }
+.message.good { box-shadow: inset 0 0 0 2px var(--amber); }
+.message.bad { box-shadow: inset 0 0 0 2px var(--red); }
+@media (prefers-reduced-motion: reduce) { .message { transition: none; } }
+
+/* --------------------------------------------------------------- screens */
+
+.screen {
+  position: fixed; inset: 0; display: grid; place-items: center; padding: 20px;
+  background: rgba(8, 12, 18, 0.45); z-index: 10; overflow: auto;
+}
+#loading { background: #11161d; }
+.panel {
+  background: var(--panel); border-radius: 16px; padding: 28px; width: min(520px, 100%);
+  box-shadow: 0 0 0 1px var(--line), 0 30px 80px rgba(0, 0, 0, 0.45);
+}
+.panel.wide { width: min(940px, 100%); }
+.panel h1 { margin: 0 0 6px; font-size: 40px; letter-spacing: -0.02em; }
+.panel h2 { margin: 0 0 14px; font-size: 24px; }
+.panel h3 { margin: 14px 0 6px; font-size: 15px; color: var(--amber); }
+.panel p { margin: 0 0 12px; max-width: 64ch; }
+.lead { color: var(--ink-2); }
+.quick { color: var(--ink-2); font-size: 14px; }
+.progress { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.progress span { display: block; height: 100%; width: 0; background: var(--amber); transition: width 120ms; }
+
+.menu-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 14px; }
+button {
+  font: inherit; font-weight: 650; color: var(--ink); background: rgba(242, 240, 230, 0.08);
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; cursor: pointer;
+}
+button:hover { background: rgba(242, 240, 230, 0.16); }
+button.primary { background: var(--amber); border-color: var(--amber); color: #1b1408; }
+button.primary:hover { filter: brightness(1.08); }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+.options { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 12px; margin: 6px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.options legend { padding: 0 6px; color: var(--ink-2); font-size: 13px; }
+.options label { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.options label:first-of-type { grid-column: 1 / -1; }
+.options input { accent-color: var(--amber); width: 16px; height: 16px; }
+.options select { font: inherit; color: var(--ink); background: #1b222c; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+
+.help-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; margin-bottom: 18px; }
+.help-grid table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.help-grid td { padding: 4px 10px 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.help-grid td:first-child { white-space: nowrap; font-weight: 650; width: 40%; }
+.help-grid p { color: var(--ink-2); font-size: 14px; }
+
+/* ----------------------------------------------------------------- touch */
+
+#touch { position: fixed; inset: auto 0 0 0; height: 220px; z-index: 5; pointer-events: none; }
+.stick {
+  position: absolute; left: 24px; bottom: 28px; width: 140px; height: 140px; border-radius: 50%;
+  background: rgba(242, 240, 230, 0.1); box-shadow: inset 0 0 0 2px rgba(242, 240, 230, 0.3); pointer-events: auto; touch-action: none;
+}
+.knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(242, 240, 230, 0.6); }
+.touch-right { position: absolute; right: 16px; bottom: 24px; display: flex; gap: 12px; align-items: flex-end; pointer-events: auto; }
+.throttle { position: relative; width: 44px; height: 170px; border-radius: 12px; background: rgba(18, 24, 32, 0.6); overflow: hidden; touch-action: none; box-shadow: inset 0 0 0 2px rgba(242, 240, 230, 0.3); }
+.throttle span { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(255, 181, 71, 0.75); }
+.touch-buttons { display: grid; grid-template-columns: repeat(2, 76px); gap: 6px; }
+.touch-buttons button { padding: 10px 4px; font-size: 13px; background: rgba(18, 24, 32, 0.6); touch-action: none; }
+
+@media (pointer: coarse) {
+  .hud-left { bottom: 190px; }
+  .hud-right { bottom: 236px; }
+  .message { bottom: 250px; }
+}
+
+@media (pointer: coarse) and (max-width: 640px) {
+  /* Phones: the touch slider already shows throttle, so the instrument panel steps aside. */
+  .hud-right { display: none; }
+  .hud-left { left: 12px; bottom: 186px; padding: 6px 10px; }
+  .stick { left: 14px; bottom: 22px; width: 112px; height: 112px; }
+  .knob { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
+  .touch-right { right: 10px; bottom: 20px; gap: 8px; }
+  .throttle { width: 40px; height: 150px; }
+  .touch-buttons { grid-template-columns: repeat(2, 64px); }
+  .touch-buttons button { padding: 9px 2px; font-size: 12px; }
+}
+
+@media (max-width: 640px) {
+  .hud-right { width: 190px; }
+  .lamps { grid-template-columns: 1fr; }
+  #minimap { width: 104px; height: 104px; }
+  .readout .big { font-size: 26px; }
+  .help-grid, .options { grid-template-columns: 1fr; }
+  .panel h1 { font-size: 32px; }
+}
