@@ -93,3 +93,7 @@ phones and tablets.
 | `src/audio.js` | Engine, wind, stall horn and effects, all synthesized. |
 | `src/game.js` | Game loop with fixed 120 Hz physics, cameras, day/night, rings and scoring, particles, autopilot, HUD, minimap and menus. |
 | `src/noise.js`, `src/math.js` | Seeded Perlin, fbm and ridged noise; vectors, quaternions and matrices. |
+
+## Author
+
+Made by [b64957593-oss](https://github.com/b64957593-oss).
